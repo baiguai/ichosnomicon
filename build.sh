@@ -7,6 +7,8 @@ set -e
 
 echo "Building ichosnomicon.py for Linux..."
 
+./docsgen/gendocs.sh
+
 # Check if PyInstaller is installed
 if ! command -v pyinstaller &> /dev/null; then
     echo "PyInstaller not found. Installing..."

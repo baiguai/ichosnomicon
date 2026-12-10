@@ -10,6 +10,20 @@ from pathlib import Path
 import json
 from datetime import datetime
 
+#[/Introduction]
+#|   Welcome to Ichosnomicon!!
+#|
+#|   This is a test article.
+#~
+
+#@_structure=Project Structure=../
+
+#@_coderoot=/Source Code
+
+#> Mutagen Imports
+#|  
+#|  ----
+#>>
 try:
     from mutagen.mp3 import MP3
     from mutagen.id3 import ID3
@@ -22,13 +36,21 @@ try:
     MUTAGEN_AVAILABLE = True
 except ImportError:
     MUTAGEN_AVAILABLE = False
+#<<
+#~
 
+#> Pygame Imports
+#|
+#| ----
+#>>
 try:
     import pygame
     pygame.mixer.init()
     PYGAME_AVAILABLE = True
 except ImportError:
     PYGAME_AVAILABLE = False
+#<<
+#~
 
 THEMES = {
     'Midnight': {
@@ -3840,11 +3862,20 @@ class MusicPlaylistManager:
         if hasattr(self, 'conn') and self.conn:
             self.conn.close()
 
+#@m Main Method
+#|
+#|The application's main entry point.
 def main():
     root = tk.Tk()
     app = MusicPlaylistManager(root)
     root.mainloop()
+#~
 
 if __name__ == "__main__":
     main()
 
+
+#[/About]
+#|   This is another
+#|   test article.
+#~
