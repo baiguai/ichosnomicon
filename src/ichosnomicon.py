@@ -52,6 +52,10 @@ except ImportError:
 #<<
 #~
 
+#> Themes
+#|
+#| ----
+#>>
 THEMES = {
     'Midnight': {
         'bg': '#121212',
@@ -66,6 +70,7 @@ THEMES = {
         'border': '#2a2a2a',
         'highlight': '#808080',
     },
+
     'Dracula': {
         'bg': '#282a36',
         'fg': '#f8f8f2',
@@ -314,16 +319,35 @@ THEMES = {
         'highlight': '#0969da',
     },
 }
+#<<
+#~
 
+#> Default Theme
+#>>
 DEFAULT_THEME = 'Midnight'
+#<<
+#~
 
+#> Music Player Manager Class
+#|
+#| This is the class that does ALL the work.
 class MusicPlaylistManager:
+    #> Initializer
     def __init__(self, root):
+        #> Root Variables
+        #|
+        #| ----
+        #>>
         self.root = root
         self.root.title("Music Playlist Manager")
         self.root.geometry("1600x700")
+        #<<
+        #~
         
-        # Bind keyboard shortcuts
+        #> Keyboard Bindings
+        #|
+        #| ----
+        #>>
         self.root.bind('<Control-q>', lambda e: self.quit_app())
         self.root.bind('<Control-o>', lambda e: self.select_root())
         self.root.bind('<Control-f>', lambda e: self.focus_search())
@@ -346,21 +370,35 @@ class MusicPlaylistManager:
         self.root.bind('<underscore>', lambda e: self.adjust_volume(-5))
         self.root.bind('<plus>', lambda e: self.adjust_volume(5))
         self.root.bind('<Escape>', lambda e: self.clear_selection())
+        #<<
+        #~
         
-        # Audio playback state
+        #> Audio Playback State
+        #|
+        #| ----
+        #>>
         self.currently_playing = None
         self.is_playing = False
         self.current_volume = 0.7
+        #<<
+        #~
 
-        # Selection runtime state
+        #> Selection runtime state
+        #>>
         self.duration_cache = {}
         self.duration_request_id = 0
         self.song_length = 0
         self.is_seeking = False  # Flag to prevent update loop during manual seek
         self.song_start_time = 0  # Track when song started for accurate positioning
         self._wav_sound = None  # Sound object for WAV playback
+        #<<
+        #~
         
-        # App directory - use script location even when frozen by PyInstaller
+        #> App directory
+        #| Use script location even when frozen by PyInstaller
+        #|
+        #| ----
+        #>>
         if getattr(sys, 'frozen', False):
             import inspect
             script_path = Path(inspect.getfile(self.__class__))
@@ -370,7 +408,13 @@ class MusicPlaylistManager:
                 self.app_dir = Path(sys.executable).parent
         else:
             self.app_dir = Path(__file__).parent
-        
+        #<<
+        #~
+       
+        #> Self Variables
+        #|
+        #| ----
+        #>>
         self.music_root = None
         self.conn = None
         self.cursor = None
@@ -390,7 +434,11 @@ class MusicPlaylistManager:
         self.create_widgets()
         if self.music_root:
             self.update_library_list()
-    
+        #<<
+        #~
+    #~ 
+
+    #@m Apply Theme
     def apply_theme(self, theme_name, save=False):
         """Apply a named color theme to the application"""
         if theme_name not in THEMES:
@@ -495,7 +543,9 @@ class MusicPlaylistManager:
 
         if save:
             self.save_config()
+    #~
 
+    #@m Refresh Themed Widgets
     def _refresh_themed_widgets(self):
         """Recolor widgets that have explicit colors instead of ttk styles"""
         c = self.colors
@@ -552,7 +602,9 @@ class MusicPlaylistManager:
                 hint.configure(foreground=c['accent'])
             except tk.TclError:
                 pass
+    #~
 
+    #@m Quit App
     def quit_app(self):
         """Cleanly close the application"""
         if PYGAME_AVAILABLE:
@@ -563,7 +615,8 @@ class MusicPlaylistManager:
         if self.conn:
             self.conn.close()
         self.root.quit()
-    
+    #~ 
+
     def focus_search(self):
         """Focus on the search field"""
         self.search_entry.focus_set()
@@ -3861,6 +3914,7 @@ class MusicPlaylistManager:
         """Clean up database connection"""
         if hasattr(self, 'conn') and self.conn:
             self.conn.close()
+#~
 
 #@m Main Method
 #|
