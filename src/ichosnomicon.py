@@ -365,6 +365,7 @@ class MusicPlaylistManager:
         self.root.bind('<Control-Shift-L>', lambda e: self.show_loop_info())
         self.root.bind('<Control-slash>', lambda e: self.show_command_palette())
         self.root.bind('<Control-Key-slash>', lambda e: self.show_command_palette())
+        self.root.bind('<question>', lambda e: self.show_help())
         self.root.bind('<greater>', lambda e: self.seek_playback(5))
         self.root.bind('<less>', lambda e: self.seek_playback(-5))
         self.root.bind('<underscore>', lambda e: self.adjust_volume(-5))
@@ -758,6 +759,7 @@ class MusicPlaylistManager:
             ("Create Playlist", "playlist create new", self.create_playlist_dialog),
             ("Manage Playlists", "playlist manage open load delete export", self.manage_playlists_dialog),
             ("Select Music Root", "root directory folder select", self.select_root),
+            ("Select Previous Music Root", "root previous recent history music folder", self.show_recent_roots_dialog),
             ("Scan Directory", "scan refresh directory library", self.scan_directory),
             ("Add Files", "add import files", self.add_files),
             ("Refresh Library", "refresh reload list", self.update_library_list),
@@ -1013,12 +1015,15 @@ class MusicPlaylistManager:
 
         listbox.focus_set()
 
-    def show_help(self):
+    def show_help(self, event=None):
         """Show keyboard shortcuts help dialog"""
+        if event is not None and self._text_input_has_focus():
+            return
         shortcuts = [
             ("Ctrl+Q", "Quit application"),
             ("Ctrl+O", "Select music root directory"),
             ("Ctrl+/", "Open command palette"),
+            ("?", "Show keyboard shortcuts"),
             ("Ctrl+F", "Focus search field"),
             ("Ctrl+M", "Focus music files list"),
             ("Ctrl+N", "Scan directory"),
@@ -2485,6 +2490,85 @@ class MusicPlaylistManager:
                 self.save_config()
             return
         self.set_root(directory, show_messages=False)
+
+    def show_recent_roots_dialog(self):
+        """Show a dialog to choose from previously selected music roots"""
+        existing_roots = [p for p in self.recent_roots if os.path.isdir(p)]
+        if existing_roots != self.recent_roots:
+            self.recent_roots = existing_roots
+            self.save_config()
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Select Previous Music Root")
+        dialog.geometry("700x360")
+        dialog.transient(self.root)
+        try:
+            dialog.grab_set()
+        except tk.TclError:
+            pass
+        dialog.configure(bg=self.colors['bg'])
+
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
+
+        ttk.Label(dialog, text="Select a previous music root",
+                  font=('TkDefaultFont', 11, 'bold')).pack(pady=(14, 8))
+
+        list_frame = ttk.Frame(dialog)
+        list_frame.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 8))
+
+        scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        listbox = tk.Listbox(list_frame, exportselection=False, activestyle='none',
+                             bg=self.colors['entry_bg'],
+                             fg=self.colors['fg'],
+                             selectbackground=self.colors['accent'],
+                             selectforeground=self.colors['select_fg'],
+                             highlightthickness=1,
+                             highlightbackground=self.colors['border'],
+                             highlightcolor=self.colors['accent'],
+                             yscrollcommand=scrollbar.set)
+        listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.config(command=listbox.yview)
+
+        if not self.recent_roots:
+            listbox.insert(tk.END, "No previous music roots")
+            listbox.itemconfig(0, foreground=self.colors['accent'])
+        else:
+            for path in self.recent_roots:
+                label = path
+                if path == self.music_root:
+                    label = f"{path}  (current)"
+                listbox.insert(tk.END, label)
+
+        def apply_selection(event=None):
+            selection = listbox.curselection()
+            if not selection or not self.recent_roots:
+                return "break"
+            path = self.recent_roots[selection[0]]
+            dialog.destroy()
+            self.select_recent_root(path)
+            return "break"
+
+        listbox.bind('<Return>', apply_selection)
+        listbox.bind('<KP_Enter>', apply_selection)
+        listbox.bind('<Double-Button-1>', apply_selection)
+        listbox.bind('<Escape>', lambda e: dialog.destroy())
+        dialog.bind('<Escape>', lambda e: dialog.destroy())
+
+        ttk.Button(dialog, text="Close", command=dialog.destroy, width=15).pack(pady=(0, 12))
+
+        if self.recent_roots:
+            index = 0
+            if self.music_root in self.recent_roots:
+                index = self.recent_roots.index(self.music_root)
+            listbox.selection_set(index)
+            listbox.activate(index)
+            listbox.see(index)
+        listbox.focus_set()
 
     def extract_metadata(self, file_path):
         """Extract artist and album tags from an audio file."""
