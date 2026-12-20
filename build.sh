@@ -7,6 +7,8 @@ set -e
 
 echo "Building ichosnomicon.py for Linux..."
 
+./docsgen/gendocs.sh
+
 # Check if PyInstaller is installed
 if ! command -v pyinstaller &> /dev/null; then
     echo "PyInstaller not found. Installing..."
@@ -14,7 +16,7 @@ if ! command -v pyinstaller &> /dev/null; then
 fi
 
 # Check if the Python file exists
-if [ ! -f "ichosnomicon.py" ]; then
+if [ ! -f "./src/ichosnomicon.py" ]; then
     echo "Error: ichosnomicon.py not found in current directory"
     exit 1
 fi
@@ -25,7 +27,7 @@ pyinstaller --onefile --name ichosnomicon \
     --add-data "ichos_help.html:." \
     --windowed \
     --clean \
-    ichosnomicon.py
+    ./src/ichosnomicon.py
 
 echo "Build complete!"
 echo "Executable created: dist/ichosnomicon"
