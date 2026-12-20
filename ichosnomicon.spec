@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['ichosnomicon.py'],
+    ['src/ichosnomicon.py'],
     pathex=[],
     binaries=[],
     datas=[('ichos_help.html', '.')],

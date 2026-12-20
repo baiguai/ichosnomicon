@@ -10,6 +10,20 @@ from pathlib import Path
 import json
 from datetime import datetime
 
+#[/Introduction]
+#|   Welcome to Ichosnomicon!!
+#|
+#|   This is a test article.
+#~
+
+#@_structure=Project Structure=../
+
+#@_coderoot=/Source Code
+
+#> Mutagen Imports
+#|  
+#|  ----
+#>>
 try:
     from mutagen.mp3 import MP3
     from mutagen.id3 import ID3
@@ -22,14 +36,26 @@ try:
     MUTAGEN_AVAILABLE = True
 except ImportError:
     MUTAGEN_AVAILABLE = False
+#<<
+#~
 
+#> Pygame Imports
+#|
+#| ----
+#>>
 try:
     import pygame
     pygame.mixer.init()
     PYGAME_AVAILABLE = True
 except ImportError:
     PYGAME_AVAILABLE = False
+#<<
+#~
 
+#> Themes
+#|
+#| ----
+#>>
 THEMES = {
     'Midnight': {
         'bg': '#121212',
@@ -44,6 +70,7 @@ THEMES = {
         'border': '#2a2a2a',
         'highlight': '#808080',
     },
+
     'Dracula': {
         'bg': '#282a36',
         'fg': '#f8f8f2',
@@ -292,16 +319,35 @@ THEMES = {
         'highlight': '#0969da',
     },
 }
+#<<
+#~
 
+#> Default Theme
+#>>
 DEFAULT_THEME = 'Midnight'
+#<<
+#~
 
+#> Music Player Manager Class
+#|
+#| This is the class that does ALL the work.
 class MusicPlaylistManager:
+    #> Initializer
     def __init__(self, root):
+        #> Root Variables
+        #|
+        #| ----
+        #>>
         self.root = root
         self.root.title("Music Playlist Manager")
         self.root.geometry("1600x700")
+        #<<
+        #~
         
-        # Bind keyboard shortcuts
+        #> Keyboard Bindings
+        #|
+        #| ----
+        #>>
         self.root.bind('<Control-q>', lambda e: self.quit_app())
         self.root.bind('<Control-o>', lambda e: self.select_root())
         self.root.bind('<Control-f>', lambda e: self.focus_search())
@@ -319,26 +365,41 @@ class MusicPlaylistManager:
         self.root.bind('<Control-Shift-L>', lambda e: self.show_loop_info())
         self.root.bind('<Control-slash>', lambda e: self.show_command_palette())
         self.root.bind('<Control-Key-slash>', lambda e: self.show_command_palette())
+        self.root.bind('<question>', lambda e: self.show_help())
         self.root.bind('<greater>', lambda e: self.seek_playback(5))
         self.root.bind('<less>', lambda e: self.seek_playback(-5))
         self.root.bind('<underscore>', lambda e: self.adjust_volume(-5))
         self.root.bind('<plus>', lambda e: self.adjust_volume(5))
         self.root.bind('<Escape>', lambda e: self.clear_selection())
+        #<<
+        #~
         
-        # Audio playback state
+        #> Audio Playback State
+        #|
+        #| ----
+        #>>
         self.currently_playing = None
         self.is_playing = False
         self.current_volume = 0.7
+        #<<
+        #~
 
-        # Selection runtime state
+        #> Selection runtime state
+        #>>
         self.duration_cache = {}
         self.duration_request_id = 0
         self.song_length = 0
         self.is_seeking = False  # Flag to prevent update loop during manual seek
         self.song_start_time = 0  # Track when song started for accurate positioning
         self._wav_sound = None  # Sound object for WAV playback
+        #<<
+        #~
         
-        # App directory - use script location even when frozen by PyInstaller
+        #> App directory
+        #| Use script location even when frozen by PyInstaller
+        #|
+        #| ----
+        #>>
         if getattr(sys, 'frozen', False):
             import inspect
             script_path = Path(inspect.getfile(self.__class__))
@@ -348,7 +409,13 @@ class MusicPlaylistManager:
                 self.app_dir = Path(sys.executable).parent
         else:
             self.app_dir = Path(__file__).parent
-        
+        #<<
+        #~
+       
+        #> Self Variables
+        #|
+        #| ----
+        #>>
         self.music_root = None
         self.conn = None
         self.cursor = None
@@ -368,7 +435,11 @@ class MusicPlaylistManager:
         self.create_widgets()
         if self.music_root:
             self.update_library_list()
-    
+        #<<
+        #~
+    #~ 
+
+    #@m Apply Theme
     def apply_theme(self, theme_name, save=False):
         """Apply a named color theme to the application"""
         if theme_name not in THEMES:
@@ -473,7 +544,9 @@ class MusicPlaylistManager:
 
         if save:
             self.save_config()
+    #~
 
+    #@m Refresh Themed Widgets
     def _refresh_themed_widgets(self):
         """Recolor widgets that have explicit colors instead of ttk styles"""
         c = self.colors
@@ -530,7 +603,9 @@ class MusicPlaylistManager:
                 hint.configure(foreground=c['accent'])
             except tk.TclError:
                 pass
+    #~
 
+    #@m Quit App
     def quit_app(self):
         """Cleanly close the application"""
         if PYGAME_AVAILABLE:
@@ -541,7 +616,8 @@ class MusicPlaylistManager:
         if self.conn:
             self.conn.close()
         self.root.quit()
-    
+    #~ 
+
     def focus_search(self):
         """Focus on the search field"""
         self.search_entry.focus_set()
@@ -683,6 +759,7 @@ class MusicPlaylistManager:
             ("Create Playlist", "playlist create new", self.create_playlist_dialog),
             ("Manage Playlists", "playlist manage open load delete export", self.manage_playlists_dialog),
             ("Select Music Root", "root directory folder select", self.select_root),
+            ("Select Previous Music Root", "root previous recent history music folder", self.show_recent_roots_dialog),
             ("Scan Directory", "scan refresh directory library", self.scan_directory),
             ("Add Files", "add import files", self.add_files),
             ("Refresh Library", "refresh reload list", self.update_library_list),
@@ -938,12 +1015,15 @@ class MusicPlaylistManager:
 
         listbox.focus_set()
 
-    def show_help(self):
+    def show_help(self, event=None):
         """Show keyboard shortcuts help dialog"""
+        if event is not None and self._text_input_has_focus():
+            return
         shortcuts = [
             ("Ctrl+Q", "Quit application"),
             ("Ctrl+O", "Select music root directory"),
             ("Ctrl+/", "Open command palette"),
+            ("?", "Show keyboard shortcuts"),
             ("Ctrl+F", "Focus search field"),
             ("Ctrl+M", "Focus music files list"),
             ("Ctrl+N", "Scan directory"),
@@ -2411,6 +2491,85 @@ class MusicPlaylistManager:
             return
         self.set_root(directory, show_messages=False)
 
+    def show_recent_roots_dialog(self):
+        """Show a dialog to choose from previously selected music roots"""
+        existing_roots = [p for p in self.recent_roots if os.path.isdir(p)]
+        if existing_roots != self.recent_roots:
+            self.recent_roots = existing_roots
+            self.save_config()
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Select Previous Music Root")
+        dialog.geometry("700x360")
+        dialog.transient(self.root)
+        try:
+            dialog.grab_set()
+        except tk.TclError:
+            pass
+        dialog.configure(bg=self.colors['bg'])
+
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
+
+        ttk.Label(dialog, text="Select a previous music root",
+                  font=('TkDefaultFont', 11, 'bold')).pack(pady=(14, 8))
+
+        list_frame = ttk.Frame(dialog)
+        list_frame.pack(fill=tk.BOTH, expand=True, padx=14, pady=(0, 8))
+
+        scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        listbox = tk.Listbox(list_frame, exportselection=False, activestyle='none',
+                             bg=self.colors['entry_bg'],
+                             fg=self.colors['fg'],
+                             selectbackground=self.colors['accent'],
+                             selectforeground=self.colors['select_fg'],
+                             highlightthickness=1,
+                             highlightbackground=self.colors['border'],
+                             highlightcolor=self.colors['accent'],
+                             yscrollcommand=scrollbar.set)
+        listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.config(command=listbox.yview)
+
+        if not self.recent_roots:
+            listbox.insert(tk.END, "No previous music roots")
+            listbox.itemconfig(0, foreground=self.colors['accent'])
+        else:
+            for path in self.recent_roots:
+                label = path
+                if path == self.music_root:
+                    label = f"{path}  (current)"
+                listbox.insert(tk.END, label)
+
+        def apply_selection(event=None):
+            selection = listbox.curselection()
+            if not selection or not self.recent_roots:
+                return "break"
+            path = self.recent_roots[selection[0]]
+            dialog.destroy()
+            self.select_recent_root(path)
+            return "break"
+
+        listbox.bind('<Return>', apply_selection)
+        listbox.bind('<KP_Enter>', apply_selection)
+        listbox.bind('<Double-Button-1>', apply_selection)
+        listbox.bind('<Escape>', lambda e: dialog.destroy())
+        dialog.bind('<Escape>', lambda e: dialog.destroy())
+
+        ttk.Button(dialog, text="Close", command=dialog.destroy, width=15).pack(pady=(0, 12))
+
+        if self.recent_roots:
+            index = 0
+            if self.music_root in self.recent_roots:
+                index = self.recent_roots.index(self.music_root)
+            listbox.selection_set(index)
+            listbox.activate(index)
+            listbox.see(index)
+        listbox.focus_set()
+
     def extract_metadata(self, file_path):
         """Extract artist and album tags from an audio file."""
         artist = ""
@@ -3839,12 +3998,22 @@ class MusicPlaylistManager:
         """Clean up database connection"""
         if hasattr(self, 'conn') and self.conn:
             self.conn.close()
+#~
 
+#@m Main Method
+#|
+#|The application's main entry point.
 def main():
     root = tk.Tk()
     app = MusicPlaylistManager(root)
     root.mainloop()
+#~
 
 if __name__ == "__main__":
     main()
 
+
+#[/About]
+#|   This is another
+#|   test article.
+#~
